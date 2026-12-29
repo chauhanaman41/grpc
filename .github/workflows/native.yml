@@ -1,0 +1,48 @@
+name: Native Windows ARM64 wheel tests
+on:
+  push:
+    branches: [test/windows-arm64-wheels]
+permissions:
+  contents: read
+jobs:
+  native:
+    if: github.repository == 'chauhanaman41/grpc'
+    runs-on: windows-11-arm
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - version: "3.12.10"
+            abi: cp312
+            runtime: E397423B13B1F1DB294CD822B13A695B9F95193F2DC4572FF30DD5CD83B99C37
+            wheel: EFCB7A4E26E0D8C410B695738748A56EF50EF8527B9002943799C8843CFB1C57
+          - version: "3.13.17"
+            abi: cp313
+            runtime: AAA8C60C0ADFFDE214EBD13E19BD79289AEDB6452B4883EB08A59592C008456B
+            wheel: E6AD73AB2F3C13D5C88D9635B07E5C3A55603A0C1182DF17437785416FFD2DF7
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Verify ARM64 host and install matching native CPython
+        shell: pwsh
+        run: |
+          if ($env:RUNNER_ARCH -ne 'ARM64' -or [Runtime.InteropServices.RuntimeInformation]::OSArchitecture -ne 'Arm64') { throw 'ARM64 required' }
+          $v = '${{ matrix.version }}'
+          Invoke-WebRequest "https://api.nuget.org/v3-flatcontainer/pythonarm64/$v/pythonarm64.$v.nupkg" -OutFile python.zip
+          if ((Get-FileHash python.zip).Hash -ne '${{ matrix.runtime }}') { throw 'Python digest mismatch' }
+          Expand-Archive python.zip runtime
+          .\runtime\tools\python.exe -m venv venv
+      - name: Install the local wheel and verify dependencies
+        shell: pwsh
+        run: |
+          $abi = '${{ matrix.abi }}'
+          $wheel = "grpcio-1.87.0.dev0-$abi-$abi-win_arm64.whl"
+          if ((Get-FileHash $wheel).Hash -ne '${{ matrix.wheel }}') { throw 'Wheel digest mismatch' }
+          .\venv\Scripts\python.exe -m pip install --only-binary=:all: $wheel
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          .\venv\Scripts\python.exe -m pip check
+      - name: Import cygrpc and test loopback RPC and error handling
+        shell: pwsh
+        run: .\venv\Scripts\python.exe -I smoke_arm64.py
