@@ -8,7 +8,10 @@ work = Path("D:/g")
 if package == "grpcio_tools":
     work /= "tools/distrib/python/grpcio_tools"
 assert os.environ["VSCMD_ARG_TGT_ARCH"].lower() == "arm64"
-assert not list(work.rglob("*.obj"))
+# BoringSSL checks in two Windows archive test fixtures. Only the output
+# paths below are read by setuptools for incremental compilation.
+for dirname in ("o", "b", "pyb", "dist"):
+    assert not (work / dirname).exists(), dirname
 abi = "cp%d%d" % sys.version_info[:2]
 target = Path("D:/pythonarm64/tools")
 assert (target / ("libs/python" + abi[2:] + ".lib")).is_file()

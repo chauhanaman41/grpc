@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         version: ['3.12.10', '3.13.17']
-        package: [grpcio, grpcio_tools]
+        package: [grpcio]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
