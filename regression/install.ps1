@@ -15,9 +15,8 @@ $py = 'D:\v\Scripts\python.exe'
 & $py -m pip check
 & $py -I smoke_arm64.py
 & $py -m grpc_tools.protoc --version
-& $py -m pip install Cython==3.2.8
+& $py -m pip install Cython==3.2.8 'coverage>=7.9.0' oauth2client==4.1.0 'google-auth>=1.35.0' requests==2.31.0 rsa==4.0 absl-py==1.4.0 opentelemetry-sdk==1.21.0 googleapis-common-protos typeguard==4.4.2
 & $py -c "import Cython.Coverage"
-& $py -m pip install 'coverage>=7.9.0' oauth2client==4.1.0 'google-auth>=1.35.0' requests==2.31.0 rsa==4.0 absl-py==1.4.0 opentelemetry-sdk==1.21.0 googleapis-common-protos typeguard==4.4.2
 git init -q D:\g
 git -C D:\g fetch -q --depth 1 https://github.com/grpc/grpc.git c560bbe5a9dfd2fcc83d5666cebfd86b1dd9bdab
 git -C D:\g checkout -q --detach FETCH_HEAD
