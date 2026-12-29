@@ -7,7 +7,9 @@ out = Path("out").resolve()
 helper = root / "tools/run_tests/artifacts/build_artifact_python_windows_arm64.py"
 patch = Path(__file__).with_name("arm64.patch").resolve()
 assert os.environ["VSCMD_ARG_TGT_ARCH"].lower() == "arm64"
-assert not any((root / d).exists() for d in ["pyb", "dist", "build"])
+# The tracked Bazel BUILD file also matches 'build' on Windows.
+for directory in ("pyb", "dist", "build"):
+    assert not (root / directory).is_dir(), directory
 assert not out.exists()
 subprocess.run(["git", "-c", "core.autocrlf=false", "apply", str(patch)], cwd=root, check=True)
 digest = hashlib.sha256(helper.read_bytes()).hexdigest()
