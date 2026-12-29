@@ -1,0 +1,16 @@
+diff --git a/src/python/grpcio_tests/tests/_sanity/_sanity_test.py b/src/python/grpcio_tests/tests/_sanity/_sanity_test.py
+--- a/src/python/grpcio_tests/tests/_sanity/_sanity_test.py
++++ b/src/python/grpcio_tests/tests/_sanity/_sanity_test.py
+@@ -45,10 +45,6 @@
+         final_tests = []
+ 
+-        # Observability is not supported in Windows and MacOS and Asyncio.
+-        if (
+-            os.name == "nt"
+-            or "darwin" in sys.platform
+-            or self.TEST_PKG_PATH == "tests_aio"
+-        ):
++        # The Windows and macOS test builds omit observability.
++        if os.name == "nt" or "darwin" in sys.platform:
+             for test_case in tests_json:
+                 if "observability" not in test_case:
