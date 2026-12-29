@@ -1,7 +1,7 @@
-name: Clean ARM64 release builds
+name: Exact helper ARM64 release builds
 on:
   push:
-    branches: [test/arm64-release]
+    branches: [test/arm64-exact]
     paths: ['.github/workflows/release.yml', 'build/**']
 permissions:
   contents: read
@@ -26,7 +26,7 @@ jobs:
         shell: cmd
         run: |
           call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvarsall.bat" x64_arm64 || exit /b 1
-          D:\v\Scripts\python.exe build\compile_arm.py ${{ matrix.package }}
+          D:\v\Scripts\python.exe build\verify_exact.py
       - name: Save build diagnostics
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
