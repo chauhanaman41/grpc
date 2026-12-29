@@ -1,0 +1,43 @@
+name: Clean ARM64 release builds
+on:
+  push:
+    branches: [test/arm64-release]
+    paths: ['.github/workflows/release.yml', 'build/**']
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.repository == 'chauhanaman41/grpc'
+    runs-on: windows-2022
+    timeout-minutes: 210
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ['3.12.10', '3.13.17']
+        package: [grpcio, grpcio_tools]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          sparse-checkout: build
+      - name: Prepare fresh checkout and toolchains
+        run: ./build/prepare.ps1 ${{ matrix.version }} ${{ matrix.package }}
+      - name: Compile and link ARM64 wheel
+        shell: cmd
+        run: |
+          call "%ProgramFiles%\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvarsall.bat" x64_arm64 || exit /b 1
+          D:\v\Scripts\python.exe build\compile_arm.py ${{ matrix.package }}
+      - name: Save build diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: logs-${{ matrix.package }}-${{ matrix.version }}
+          path: build.log
+          retention-days: 7
+      - name: Save release wheel
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: wheels-${{ matrix.package }}-${{ matrix.version }}
+          path: out/*.whl
+          if-no-files-found: error
+          retention-days: 30
