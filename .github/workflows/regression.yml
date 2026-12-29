@@ -1,0 +1,52 @@
+name: Native Windows ARM64 Python regressions
+on:
+  push:
+    branches: [test/arm64-release]
+    paths: ['.github/workflows/regression.yml', 'regression/**']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  regression:
+    if: github.repository == 'chauhanaman41/grpc'
+    runs-on: windows-11-arm
+    timeout-minutes: 100
+    name: Windows ARM64 Python ${{ matrix.version }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - version: '3.12.10'
+            runtime: E397423B13B1F1DB294CD822B13A695B9F95193F2DC4572FF30DD5CD83B99C37
+          - version: '3.13.17'
+            runtime: AAA8C60C0ADFFDE214EBD13E19BD79289AEDB6452B4883EB08A59592C008456B
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Download fresh grpcio
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52481009682
+          name: wheels-grpcio-${{ matrix.version }}
+          path: wheels
+      - name: Download matching protoc plugin
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52480708961
+          name: wheels-grpcio_tools-${{ matrix.version }}
+          path: wheels
+      - name: Verify native interpreter, install and prepare upstream tests
+        run: ./regression/install.ps1 ${{ matrix.version }} ${{ matrix.runtime }}
+      - name: Run synchronous and AsyncIO manifests
+        run: D:\v\Scripts\python.exe regression/suite.py
+      - name: Save class logs and per-test outcomes
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: regression-${{ matrix.version }}
+          path: results
+          if-no-files-found: warn
+          retention-days: 14
