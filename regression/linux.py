@@ -24,3 +24,10 @@ for suite in ("tests","tests_aio"):
     report[suite]=dict(actual=actual,missing=missing,extra=extra,sorted_match=expected==actual)
 Path('discovery.json').write_text(json.dumps(report,indent=2))
 assert all(v['sorted_match'] for v in report.values())
+import unittest
+from tests._sanity._sanity_test import SanityTest
+from tests_aio._sanity._sanity_test import AioSanityTest
+result = unittest.TextTestRunner(verbosity=2).run(
+    unittest.TestSuite(cls("testTestsJsonUpToDate") for cls in (SanityTest, AioSanityTest))
+)
+sys.exit(not result.wasSuccessful())
