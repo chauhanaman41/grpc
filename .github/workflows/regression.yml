@@ -1,7 +1,7 @@
-name: Native Windows ARM64 Python regressions
+name: Native Windows ARM64 Python regressions (corrected)
 on:
   push:
-    branches: [test/arm64-release]
+    branches: [test/arm64-exact]
     paths: ['.github/workflows/regression.yml', 'regression/**']
 permissions:
   actions: read
@@ -10,6 +10,8 @@ jobs:
   regression:
     if: github.repository == 'chauhanaman41/grpc'
     runs-on: windows-11-arm
+    env:
+      MANIFEST_MODE: corrected
     timeout-minutes: 100
     name: Windows ARM64 Python ${{ matrix.version }}
     strategy:
@@ -17,8 +19,12 @@ jobs:
       matrix:
         include:
           - version: '3.12.10'
+            core: 'f057a052c57f9d6ecb5a75b9574fb63fcc7f948e26829608df3a0ac19053384a'
+            plugin: '0797e542dc93aa6a8b44e3c48ba4dacdd3b06a61c0f6812a67b3bbe7e44b782b'
             runtime: E397423B13B1F1DB294CD822B13A695B9F95193F2DC4572FF30DD5CD83B99C37
           - version: '3.13.17'
+            core: 'c0d4e79ed350a243c267b6e0a81a9d9b1ecfee7bfe5edf1af51c30e1efe9c873'
+            plugin: '5039ad2c955d03c3a22ff3d8ba5816d20b35ee21ba8cdb3313141a9dabbfe42c'
             runtime: AAA8C60C0ADFFDE214EBD13E19BD79289AEDB6452B4883EB08A59592C008456B
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -28,7 +34,7 @@ jobs:
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           github-token: ${{ github.token }}
-          run-id: 52481009682
+          run-id: 52532130514
           name: wheels-grpcio-${{ matrix.version }}
           path: wheels
       - name: Download matching protoc plugin
@@ -39,7 +45,7 @@ jobs:
           name: wheels-grpcio_tools-${{ matrix.version }}
           path: wheels
       - name: Verify native interpreter, install and prepare upstream tests
-        run: ./regression/install.ps1 ${{ matrix.version }} ${{ matrix.runtime }}
+        run: ./regression/install.ps1 ${{ matrix.version }} ${{ matrix.runtime }} ${{ matrix.core }} ${{ matrix.plugin }} ${{ env.MANIFEST_MODE }}
       - name: Run synchronous and AsyncIO manifests
         run: D:\v\Scripts\python.exe regression/suite.py
       - name: Save class logs and per-test outcomes

@@ -1,10 +1,11 @@
-param($version,$digest)
+param($version,$digest,$core,$plugin,$mode)
 $ErrorActionPreference='Stop'
 $PSNativeCommandUseErrorActionPreference=$true
 if ($env:RUNNER_ARCH -ne 'ARM64' -or [Runtime.InteropServices.RuntimeInformation]::OSArchitecture -ne 'Arm64') {throw 'Requires Windows ARM64'}
 $wheels = @(Get-ChildItem wheels -Recurse -Filter '*.whl')
 if ($wheels.Count -ne 2) {throw 'Expected grpcio and grpcio-tools wheels'}
 $wheels | Get-FileHash | Format-List
+if ((Get-FileHash 'wheels/grpcio-*.whl').Hash -ne $core -or (Get-FileHash 'wheels/grpcio_tools-*.whl').Hash -ne $plugin) {throw 'Unexpected wheel digest'}
 Invoke-WebRequest "https://api.nuget.org/v3-flatcontainer/pythonarm64/$version/pythonarm64.$version.nupkg" -OutFile python.zip
 if ((Get-FileHash python.zip).Hash -ne $digest) {throw 'Unexpected CPython package'}
 Expand-Archive python.zip D:\runtime
@@ -19,8 +20,12 @@ $py = 'D:\v\Scripts\python.exe'
 & $py -c "import Cython.Coverage"
 git init -q D:\g
 git -C D:\g fetch -q --depth 1 https://github.com/grpc/grpc.git c560bbe5a9dfd2fcc83d5666cebfd86b1dd9bdab
-git -C D:\g checkout -q --detach FETCH_HEAD
+git -C D:\g -c core.autocrlf=false checkout -q --detach FETCH_HEAD
 Set-Location D:\g
+if ($mode -eq 'corrected') {
+  git -c core.autocrlf=false apply "$PSScriptRoot\manifest.patch"
+  git diff --stat
+}
 # Match tools/run_tests/helper_scripts/build_python.sh on Windows. Keep the
 # locally built wheels installed while preparing pure-Python helper packages.
 foreach ($pkg in 'channelz','health_checking','reflection','status','xds','csds','admin','testing','tests') {
@@ -32,4 +37,7 @@ foreach ($pkg in 'channelz','health_checking','reflection','status','xds','csds'
   & $py -m pip install --no-index --no-deps --no-build-isolation (Resolve-Path $dir).Path
 }
 & $py -m pip list
+Set-Location $env:GITHUB_WORKSPACE
+& $py -I regression/identity.py $core $plugin
+Set-Location D:\g
 & $py test/distrib/python/distribtest.py

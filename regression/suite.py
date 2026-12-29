@@ -1,6 +1,7 @@
 """Run the manifests in tools/run_tests/run_tests.py using gRPC's own runner."""
 import collections
 import json
+import logging
 import os
 from pathlib import Path
 import subprocess
@@ -16,10 +17,15 @@ def child(name):
     import tests
     loader = tests.Loader()
     suite = name.split(".")[0]
+    if name == suite:
+        logger = tests._loader.logger
+        logger.setLevel(logging.DEBUG)
+        logger.addHandler(logging.FileHandler(REPORT / f"{suite}-loader.log"))
     loader.loadTestsFromNames([suite])
     if name == suite:
-        classes = sorted({case.id().rsplit(".", 1)[0]
-                          for case in tests._loader.iterate_suite_cases(loader.suite)})
+        ids = sorted(case.id() for case in tests._loader.iterate_suite_cases(loader.suite))
+        (REPORT / f"{suite}-ids.json").write_text(json.dumps(ids, indent=2))
+        classes = sorted({case.rsplit(".", 1)[0] for case in ids})
         (REPORT / f"{suite}-discovered.json").write_text(json.dumps(classes, indent=2))
         return
     selected = [case.id() for case in tests._loader.iterate_suite_cases(loader.suite)
@@ -68,12 +74,14 @@ def main():
     # Both upstream SanityTest classes exclude observability on Windows.
     unsupported = [n for n in manifest if ".observability." in n]
     supported = [n for n in manifest if n not in unsupported]
-    assert len(supported) == len(set(supported)) == 155
+    corrected = os.environ["MANIFEST_MODE"] == "corrected"
+    assert len(supported) == len(set(supported)) == (160 if corrected else 155)
     assert len(unsupported) == 10
     extra = sorted(set(discovered) - set(manifest))
     missing = sorted(set(supported) - set(discovered))
     print("Additional classes", extra, "Missing classes", missing, flush=True)
     supported.extend(extra)
+    assert len(supported) == len(set(discovered)) == 160
     # The upstream runner writes report.xml relative to the source checkout.
     rows = [run(name) for name in supported]
     failed = [r["name"] for r in rows if r["failed"]]
@@ -84,7 +92,7 @@ def main():
                    unsupported=unsupported, additional=extra, missing=missing)
     (REPORT / "summary.json").write_text(json.dumps(dict(summary, runs=rows), indent=2))
     print("RESULT", json.dumps(summary), flush=True)
-    if failed or missing or set(totals) - {"success", "skip", "expected failure"}:
+    if failed or missing or (corrected and extra) or set(totals) - {"success", "skip", "expected failure"}:
         raise SystemExit(1)
 
 
