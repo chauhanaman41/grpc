@@ -1,0 +1,33 @@
+name: Linux x64 manifest discovery
+on:
+  push:
+    branches: [test/arm64-exact]
+    paths: ['.github/workflows/discovery.yml','regression/manifest.patch','regression/linux.py']
+permissions:
+  contents: read
+jobs:
+  discovery:
+    if: github.repository == 'chauhanaman41/grpc'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Check corrected discovery with Linux observability installed
+        run: |
+          set -eu
+          git init -q source
+          git -C source fetch -q --depth 1 https://github.com/grpc/grpc.git c560bbe5a9dfd2fcc83d5666cebfd86b1dd9bdab
+          git -C source checkout -q --detach FETCH_HEAD
+          git -C source apply ../regression/manifest.patch
+          python3 -m venv v
+          . v/bin/activate
+          python -m pip install 'setuptools==78.1.1' 'Cython==3.2.8' 'coverage>=7.9.0' typeguard==4.4.2 grpcio grpcio-tools grpcio-channelz grpcio-health-checking grpcio-reflection grpcio-status grpcio-csds grpcio-admin grpcio-testing grpcio-observability grpcio-csm-observability xds-protos google-auth oauth2client requests absl-py
+          cd source
+          python ../regression/linux.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: linux-discovery
+          path: source/discovery.json
